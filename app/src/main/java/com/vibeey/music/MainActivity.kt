@@ -1,13 +1,18 @@
+
 package com.vibeey.music
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,9 +20,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Obsidian = Color(0xFF09090B)
-private val SoftWhite = Color(0xFFF5F5F5)
+private val Background = Color(0xFF09090B)
+private val Panel = Color(0xFF17171D)
+private val White = Color(0xFFF5F5F7)
 private val Muted = Color(0xFF85858D)
+private val Accent = Color(0xFFB5A4FF)
+
+private data class Track(
+    val title: String,
+    val artist: String,
+    val color: Color
+)
+
+private val demoTracks = listOf(
+    Track("Midnight Dreams", "Unknown Artist", Color(0xFF51447E)),
+    Track("Afterglow", "Unknown Artist", Color(0xFF8B526A)),
+    Track("Lost In Space", "Unknown Artist", Color(0xFF345B78)),
+    Track("Golden Hour", "Unknown Artist", Color(0xFF987044)),
+    Track("Silent Waves", "Unknown Artist", Color(0xFF426F70))
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,89 +55,569 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun VibeeyApp() {
+    var currentTab by remember { mutableStateOf("Home") }
+    var selectedTrack by remember { mutableStateOf(demoTracks[0]) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var showPlayer by remember { mutableStateOf(false) }
+    var libraryFilter by remember { mutableStateOf("Songs") }
+
     MaterialTheme(
         colorScheme = darkColorScheme(
-            background = Obsidian,
-            surface = Color(0xFF151519),
-            primary = SoftWhite,
-            onBackground = SoftWhite,
-            onSurface = SoftWhite
+            background = Background,
+            surface = Panel,
+            primary = Accent,
+            onPrimary = Background,
+            onBackground = White,
+            onSurface = White
         )
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Obsidian
+            color = Background
         ) {
+            Scaffold(
+                containerColor = Background,
+                bottomBar = {
+                    Column {
+                        MiniPlayer(
+                            track = selectedTrack,
+                            playing = isPlaying,
+                            onPlay = { isPlaying = !isPlaying },
+                            onOpen = { showPlayer = true }
+                        )
+
+                        NavigationBar(
+                            containerColor = Background,
+                            contentColor = White
+                        ) {
+                            val tabs = listOf(
+                                "Home" to "⌂",
+                                "Library" to "▤",
+                                "Playlists" to "♫",
+                                "Settings" to "⚙"
+                            )
+
+                            tabs.forEach { (name, symbol) ->
+                                NavigationBarItem(
+                                    selected = currentTab == name,
+                                    onClick = { currentTab = name },
+                                    icon = {
+                                        Text(
+                                            symbol,
+                                            fontSize = 22.sp
+                                        )
+                                    },
+                                    label = {
+                                        Text(name, fontSize = 10.sp)
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = Accent,
+                                        selectedTextColor = Accent,
+                                        indicatorColor = Panel,
+                                        unselectedIconColor = Muted,
+                                        unselectedTextColor = Muted
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    if (showPlayer) {
+                        NowPlayingScreen(
+                            track = selectedTrack,
+                            playing = isPlaying,
+                            onBack = { showPlayer = false },
+                            onPlay = { isPlaying = !isPlaying },
+                            onNext = {
+                                val index = demoTracks.indexOf(selectedTrack)
+                                selectedTrack =
+                                    demoTracks[(index + 1) % demoTracks.size]
+                            }
+                        )
+                    } else {
+                        when (currentTab) {
+                            "Home" -> HomeScreen(
+                                onSelect = {
+                                    selectedTrack = it
+                                    showPlayer = true
+                                }
+                            )
+
+                            "Library" -> LibraryScreen(
+                                filter = libraryFilter,
+                                onFilter = { libraryFilter = it },
+                                onSelect = {
+                                    selectedTrack = it
+                                    showPlayer = true
+                                }
+                            )
+
+                            "Playlists" -> PlaylistsScreen()
+
+                            "Settings" -> SettingsScreen()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Header() {
+    Column(
+        modifier = Modifier.padding(
+            start = 24.dp,
+            end = 24.dp,
+            top = 24.dp,
+            bottom = 20.dp
+        )
+    ) {
+        Text(
+            "VIBEEY",
+            color = White,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 4.sp
+        )
+
+        Text(
+            "FEEL THE SONG. SEE THE COLOURS.",
+            color = Muted,
+            fontSize = 9.sp,
+            letterSpacing = 1.5.sp
+        )
+    }
+}
+
+@Composable
+fun HomeScreen(onSelect: (Track) -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp)
+    ) {
+        item {
+            Header()
+
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             ) {
                 Text(
-                    text = "VIBEEY",
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 4.sp,
-                    color = SoftWhite
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = "FEEL THE SONG. SEE THE COLOURS.",
-                    fontSize = 10.sp,
-                    letterSpacing = 1.5.sp,
-                    color = Muted
-                )
-
-                Spacer(Modifier.height(54.dp))
-
-                Text(
-                    text = "YOUR SOUND.",
-                    fontSize = 13.sp,
+                    "YOUR SOUND.",
                     color = Muted,
+                    fontSize = 11.sp,
                     letterSpacing = 2.sp
                 )
 
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = "Your music,\nyour atmosphere.",
+                    "Your music,\nyour atmosphere.",
+                    color = White,
                     fontSize = 34.sp,
                     lineHeight = 41.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SoftWhite
+                    fontWeight = FontWeight.SemiBold
                 )
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(24.dp))
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(190.dp)
+                        .height(170.dp)
                         .background(
-                            Color(0xFF191923),
-                            RoundedCornerShape(24.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                            BrushColor(),
+                            RoundedCornerShape(22.dp)
+                        )
+                        .padding(20.dp),
+                    contentAlignment = Alignment.BottomStart
                 ) {
-                    Text(
-                        text = "MOODSYNC",
-                        color = Color(0xFFB5A4FF),
-                        letterSpacing = 5.sp,
-                        fontSize = 13.sp
-                    )
+                    Column {
+                        Text(
+                            "ADAPTIVE MOODSYNC",
+                            color = Accent,
+                            fontSize = 10.sp,
+                            letterSpacing = 2.sp
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "Every song.\nA different atmosphere.",
+                            color = White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(30.dp))
 
-                Text(
-                    text = "HOME       LIBRARY       PLAYLISTS       SETTINGS",
-                    color = Muted,
-                    fontSize = 9.sp,
-                    letterSpacing = 1.sp
+                SectionTitle("Recently played")
+            }
+        }
+
+        items(demoTracks.take(3)) { track ->
+            TrackRow(track = track, onClick = { onSelect(track) })
+        }
+
+        item {
+            Spacer(Modifier.height(24.dp))
+
+            SectionTitle("Made for your mood")
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MoodCard("Chill", Color(0xFF344D69), Modifier.weight(1f))
+                MoodCard("Focus", Color(0xFF4D456F), Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+fun BrushColor(): Color = Color(0xFF222033)
+
+@Composable
+fun SectionTitle(title: String) {
+    Text(
+        title,
+        modifier = Modifier.padding(
+            start = 24.dp,
+            end = 24.dp,
+            bottom = 12.dp
+        ),
+        color = White,
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@Composable
+fun TrackRow(track: Track, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 24.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(49.dp)
+                .background(track.color, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("♫", color = White, fontSize = 23.sp)
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp)
+        ) {
+            Text(
+                track.title,
+                color = White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                track.artist,
+                color = Muted,
+                fontSize = 11.sp
+            )
+        }
+
+        Text("•••", color = Muted, fontSize = 18.sp)
+    }
+}
+
+@Composable
+fun MoodCard(title: String, color: Color, modifier: Modifier) {
+    Column(
+        modifier = modifier
+            .height(105.dp)
+            .background(color, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Text(title, color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun LibraryScreen(
+    filter: String,
+    onFilter: (String) -> Unit,
+    onSelect: (Track) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        Header()
+
+        Text(
+            "Your Library",
+            modifier = Modifier.padding(horizontal = 24.dp),
+            color = White,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            listOf("Songs", "Albums", "Artists").forEach {
+                FilterChip(
+                    selected = filter == it,
+                    onClick = { onFilter(it) },
+                    label = { Text(it) }
                 )
             }
         }
+
+        Spacer(Modifier.height(16.dp))
+
+        when (filter) {
+            "Songs" -> LazyColumn {
+                items(demoTracks) {
+                    TrackRow(it) { onSelect(it) }
+                }
+            }
+
+            "Albums" -> EmptyMessage("Your albums will appear here.")
+
+            else -> EmptyMessage("Your artists will appear here.")
+        }
+    }
+}
+
+@Composable
+fun PlaylistsScreen() {
+    Column(Modifier.fillMaxSize()) {
+        Header()
+
+        Text(
+            "Playlists",
+            modifier = Modifier.padding(horizontal = 24.dp),
+            color = White,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        MoodCard(
+            "＋   Create your first playlist",
+            Panel,
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        EmptyMessage("Your music collections will live here.")
+    }
+}
+
+@Composable
+fun SettingsScreen() {
+    Column(Modifier.fillMaxSize()) {
+        Header()
+
+        Text(
+            "Settings",
+            modifier = Modifier.padding(horizontal = 24.dp),
+            color = White,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        SettingRow("Appearance", "Pure Minimal")
+        SettingRow("MoodSync", "Adaptive accent")
+        SettingRow("Music preferences", "Language, genre and mood")
+        SettingRow("Playback", "Audio settings")
+        SettingRow("About VIBEEY", "Version 1.0")
+    }
+}
+
+@Composable
+fun SettingRow(title: String, subtitle: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { }
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+    ) {
+        Text(title, color = White, fontSize = 15.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(subtitle, color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+fun EmptyMessage(message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(28.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(message, color = Muted, fontSize = 13.sp)
+    }
+}
+
+@Composable
+fun MiniPlayer(
+    track: Track,
+    playing: Boolean,
+    onPlay: () -> Unit,
+    onOpen: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .background(Panel, RoundedCornerShape(14.dp))
+            .clickable { onOpen() }
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(39.dp)
+                .background(track.color, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("♫", color = White, fontSize = 19.sp)
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        ) {
+            Text(track.title, color = White, fontSize = 12.sp)
+            Text("VIBEEY DEMO", color = Muted, fontSize = 9.sp)
+        }
+
+        Text(
+            if (playing) "Ⅱ" else "▶",
+            modifier = Modifier
+                .clickable { onPlay() }
+                .padding(10.dp),
+            color = White,
+            fontSize = 19.sp
+        )
+    }
+}
+
+@Composable
+fun NowPlayingScreen(
+    track: Track,
+    playing: Boolean,
+    onBack: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "‹",
+                color = White,
+                fontSize = 32.sp,
+                modifier = Modifier.clickable { onBack() }
+            )
+            Spacer(Modifier.weight(1f))
+            Text("NOW PLAYING", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.weight(1f))
+            Text("•••", color = White, fontSize = 20.sp)
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .background(track.color, RoundedCornerShape(25.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("♫", color = White, fontSize = 100.sp)
+        }
+
+        Spacer(Modifier.height(35.dp))
+
+        Text(track.title, color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(track.artist, color = Muted, fontSize = 14.sp)
+
+        Spacer(Modifier.height(35.dp))
+
+        LinearProgressIndicator(
+            progress = { 0.35f },
+            modifier = Modifier.fillMaxWidth(),
+            color = Accent,
+            trackColor = Panel
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("↻", color = Muted, fontSize = 24.sp)
+
+            Text("◀", color = White, fontSize = 25.sp)
+
+            Box(
+                modifier = Modifier
+                    .size(65.dp)
+                    .background(White, CircleShape)
+                    .clickable { onPlay() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (playing) "Ⅱ" else "▶",
+                    color = Background,
+                    fontSize = 25.sp
+                )
+            }
+
+            Text(
+                "▶",
+                color = White,
+                fontSize = 25.sp,
+                modifier = Modifier.clickable { onNext() }
+            )
+
+            Text("♡", color = Muted, fontSize = 25.sp)
+        }
+
+        Spacer(Modifier.weight(1f))
     }
 }
