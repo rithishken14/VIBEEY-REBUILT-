@@ -1,6 +1,16 @@
 
 package com.vibeey.music
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,7 +39,10 @@ private val Accent = Color(0xFFB5A4FF)
 data class Track(
     val title: String,
     val artist: String,
-    val color: Color
+    val color: Color,
+    val mediaUri: Uri? = null,
+    val albumArtUri: Uri? = null,
+    val durationMs: Long = 0L
 )
 
 private val demoTracks = listOf(
@@ -54,7 +67,66 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun VibeeyApp() {
+fun VibeeyApp() { 
+val context = LocalContext.current
+val scope = rememberCoroutineScope()
+
+var musicTracks by remember {
+    mutableStateOf<List<Track>>(emptyList())
+}
+
+var scanStatus by remember {
+    mutableStateOf("Looking for music...")
+}
+
+val audioPermission =
+    if (Build.VERSION.SDK_INT >= 33) {
+        Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+
+val scanLibrary: () -> Unit = {
+    scope.launch {
+        scanStatus = "Scanning your music..."
+
+        try {
+            musicTracks = scanDeviceMusic(context)
+
+            scanStatus = if (musicTracks.isEmpty()) {
+                "No music files found on your device."
+            } else {
+                "${musicTracks.size} songs found on your device."
+            }
+        } catch (error: Exception) {
+            scanStatus = "Unable to scan music. Please try again."
+        }
+    }
+}
+
+val permissionLauncher =
+    rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scanLibrary()
+        } else {
+            scanStatus = "Audio permission is needed to scan your music."
+        }
+    }
+
+LaunchedEffect(Unit) {
+    val granted = ContextCompat.checkSelfPermission(
+        context,
+        audioPermission
+    ) == PackageManager.PERMISSION_GRANTED
+
+    if (granted) {
+        scanLibrary()
+    } else {
+        permissionLauncher.launch(audioPermission)
+    }
+}
     var currentTab by remember { mutableStateOf("Home") }
     var selectedTrack by remember { mutableStateOf(demoTracks[0]) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -197,7 +269,11 @@ fun Header() {
 }
 
 @Composable
-fun HomeScreen(onSelect: (Track) -> Unit) {
+fun HomeScreen(
+    tracks: List<Track>,
+    status: String,
+    onSelect: (Track) -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp)
@@ -263,8 +339,14 @@ fun HomeScreen(onSelect: (Track) -> Unit) {
             }
         }
 
-        items(demoTracks.take(3)) { track ->
-            TrackRow(track = track, onClick = { onSelect(track) })
+        if (tracks.isEmpty()) {
+    item {
+        EmptyMessage(status)
+    }
+} else {
+    items(tracks.take(3)) { track ->
+        TrackRow(track = track, onClick = { onSelect(track) })
+    }
         }
 
         item {
@@ -359,9 +441,12 @@ fun MoodCard(title: String, color: Color, modifier: Modifier) {
 @Composable
 fun LibraryScreen(
     filter: String,
+    tracks: List<Track>,
+    status: String,
     onFilter: (String) -> Unit,
     onSelect: (Track) -> Unit
-) {
+)
+ {
     Column(Modifier.fillMaxSize()) {
         Header()
 
@@ -392,9 +477,17 @@ fun LibraryScreen(
 
         when (filter) {
             "Songs" -> LazyColumn {
-                items(demoTracks) {
-                    TrackRow(it) { onSelect(it) }
-                }
+    if (tracks.isEmpty()) {
+        item {
+            EmptyMessage(status)
+        }
+    } else {
+        items(tracks) { track ->
+            TrackRow(track) {
+                onSelect(track)
+            }
+        }
+    }
             }
 
             "Albums" -> EmptyMessage("Your albums will appear here.")
