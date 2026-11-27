@@ -1,6 +1,7 @@
 
 package com.vibeey.music
 
+import androidx.compose.runtime.rememberCoroutineScope
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
