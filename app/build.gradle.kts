@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -39,6 +40,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+
+    // VIBEEY Music Engine
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+
+    // Album artwork loading
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
