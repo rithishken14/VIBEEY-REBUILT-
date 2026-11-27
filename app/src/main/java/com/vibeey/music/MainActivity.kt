@@ -47,7 +47,7 @@ data class Track(
 )
 
 private val demoTracks = listOf(
-    Track("Midnight Dreams", "Unknown Artist", Color(0xFF51447E)),
+    Track("Kanavazhage", "Rithish", Color(0xFF51447E)),
     Track("Afterglow", "Unknown Artist", Color(0xFF8B526A)),
     Track("Lost In Space", "Unknown Artist", Color(0xFF345B78)),
     Track("Golden Hour", "Unknown Artist", Color(0xFF987044)),
