@@ -216,7 +216,9 @@ LaunchedEffect(Unit) {
                     } else {
                         when (currentTab) {
                             "Home" -> HomeScreen(
-                                onSelect = {
+                            tracks = musicTracks,
+                            status = scanStatus,
+                             onSelect = {
                                     selectedTrack = it
                                     showPlayer = true
                                 }
@@ -224,6 +226,8 @@ LaunchedEffect(Unit) {
 
                             "Library" -> LibraryScreen(
                                 filter = libraryFilter,
+                                tracks = musicTracks,
+                                status = scanStatus,
                                 onFilter = { libraryFilter = it },
                                 onSelect = {
                                     selectedTrack = it
