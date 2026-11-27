@@ -26,7 +26,7 @@ private val White = Color(0xFFF5F5F7)
 private val Muted = Color(0xFF85858D)
 private val Accent = Color(0xFFB5A4FF)
 
-private data class Track(
+data class Track(
     val title: String,
     val artist: String,
     val color: Color
