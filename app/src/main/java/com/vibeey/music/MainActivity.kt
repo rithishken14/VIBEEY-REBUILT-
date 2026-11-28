@@ -861,39 +861,40 @@ fun NowPlayingScreen(
         }
 
         Spacer(Modifier.height(28.dp))
+Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 80.dp),
+    horizontalArrangement = Arrangement.SpaceEvenly,
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text("↻", color = Muted, fontSize = 26.sp)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("↻", color = Muted, fontSize = 24.sp)
+    Text("◀", color = White, fontSize = 27.sp)
 
-            Text("◀", color = White, fontSize = 25.sp)
+    Box(
+        modifier = Modifier
+            .requiredSize(68.dp)
+            .background(White, CircleShape)
+            .clickable { onPlay() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            if (playing) "Ⅱ" else "▶",
+            color = Background,
+            fontSize = 29.sp
+        )
+    }
 
-            Box(
-                modifier = Modifier
-                    .size(65.dp)
-                    .background(White, CircleShape)
-                    .clickable { onPlay() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (playing) "Ⅱ" else "▶",
-                    color = Background,
-                    fontSize = 25.sp
-                )
-            }
+    Text(
+        "▶",
+        color = White,
+        fontSize = 27.sp,
+        modifier = Modifier.clickable { onNext() }
+    )
 
-            Text(
-                "▶",
-                color = White,
-                fontSize = 25.sp,
-                modifier = Modifier.clickable { onNext() }
-            )
-
-            Text("♡", color = Muted, fontSize = 25.sp)
-        }
+    Text("♡", color = Muted, fontSize = 28.sp)
+}
 
         Spacer(Modifier.weight(1f))
     }
