@@ -22,11 +22,24 @@ class VibeeyAudioPlayer(context: Context) {
         player.play()
     }
 
-    fun release() {
-        player.release()
-    }
-
     fun isPlaying(): Boolean {
         return player.isPlaying
+    }
+
+    fun getCurrentPosition(): Long {
+        return player.currentPosition.coerceAtLeast(0L)
+    }
+
+    fun getDuration(): Long {
+        val duration = player.duration
+        return if (duration > 0L) duration else 0L
+    }
+
+    fun seekTo(position: Long) {
+        player.seekTo(position)
+    }
+
+    fun release() {
+        player.release()
     }
 }
