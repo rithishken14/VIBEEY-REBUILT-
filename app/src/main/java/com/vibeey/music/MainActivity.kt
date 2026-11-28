@@ -110,6 +110,15 @@ DisposableEffect(audioPlayer) {
     var currentTab by remember { mutableStateOf("Home") }
     var selectedTrack by remember { mutableStateOf(demoTracks[0]) }
     var isPlaying by remember { mutableStateOf(false) }
+    var currentPosition by remember { mutableStateOf(0L) }
+    var duration by remember { mutableStateOf(0L) }
+    LaunchedEffect(isPlaying, selectedTrack) {
+    while (isPlaying) {
+        currentPosition = audioPlayer.getCurrentPosition()
+        duration = audioPlayer.getDuration()
+        kotlinx.coroutines.delay(500)
+    }
+}
     var showPlayer by remember { mutableStateOf(false) }
     var showYoutubeTest by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf("Songs") }
@@ -229,6 +238,12 @@ DisposableEffect(audioPlayer) {
                         NowPlayingScreen(
     track = selectedTrack,
     playing = isPlaying,
+    currentPosition = currentPosition,
+    duration = duration,
+    onSeek = { position ->
+    audioPlayer.seekTo(position)
+    currentPosition = position
+},                      
     onBack = { showPlayer = false },
     onPlay = {
         if (isPlaying) {
@@ -746,6 +761,9 @@ fun MiniPlayer(
 fun NowPlayingScreen(
     track: Track,
     playing: Boolean,
+    currentPosition: Long,
+    duration: Long,
+    onSeek: (Long) -> Unit,
     onBack: () -> Unit,
     onPlay: () -> Unit,
     onNext: () -> Unit
@@ -802,12 +820,45 @@ fun NowPlayingScreen(
 
         Spacer(Modifier.height(35.dp))
 
-        LinearProgressIndicator(
-            progress = { 0.35f },
-            modifier = Modifier.fillMaxWidth(),
-            color = Accent,
-            trackColor = Panel
+        Column {
+    Slider(
+        value = currentPosition.toFloat()
+            .coerceIn(0f, duration.coerceAtLeast(1L).toFloat()),
+        onValueChange = {
+            onSeek(it.toLong())
+        },
+        valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+        enabled = duration > 0L,
+        colors = SliderDefaults.colors(
+            thumbColor = Accent,
+            activeTrackColor = Accent,
+            inactiveTrackColor = Panel
         )
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            "%02d:%02d".format(
+                currentPosition / 60000,
+                (currentPosition / 1000) % 60
+            ),
+            color = Muted,
+            fontSize = 11.sp
+        )
+
+        Text(
+            "%02d:%02d".format(
+                duration / 60000,
+                (duration / 1000) % 60
+            ),
+            color = Muted,
+            fontSize = 11.sp
+        )
+    }
+        }
 
         Spacer(Modifier.height(28.dp))
 
