@@ -820,7 +820,18 @@ fun YouTubeTestScreen(onBack: () -> Unit) {
                     webViewClient = WebViewClient()
                     webChromeClient = WebChromeClient()
 
-                    loadUrl("file:///android_asset/youtube_test.html")
+                    val html = context.assets
+    .open("youtube_test.html")
+    .bufferedReader()
+    .use { it.readText() }
+
+loadDataWithBaseURL(
+    "https://com.vibeey.music/",
+    html,
+    "text/html",
+    "UTF-8",
+    null
+)
                 }
             }
         )
