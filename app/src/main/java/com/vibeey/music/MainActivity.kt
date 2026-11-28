@@ -76,6 +76,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VibeeyApp() {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+val audioPlayer = remember {
+    VibeeyAudioPlayer(context)
+}
+
+DisposableEffect(audioPlayer) {
+    onDispose {
+        audioPlayer.release()
+    }
+}
 
     var musicTracks by remember {
         mutableStateOf<List<Track>>(emptyList())
@@ -149,12 +160,24 @@ fun VibeeyApp() {
                 containerColor = Background,
                 bottomBar = {
                     Column {
+
                         MiniPlayer(
-                            track = selectedTrack,
-                            playing = isPlaying,
-                            onPlay = { isPlaying = !isPlaying },
-                            onOpen = { showPlayer = true }
-                        )
+    track = selectedTrack,
+    playing = isPlaying,
+    onPlay = {
+        if (isPlaying) {
+            audioPlayer.pause()
+            isPlaying = false
+        } else {
+            val url = selectedTrack.mediaUri
+            if (url != null) {
+                audioPlayer.play(url.toString())
+                isPlaying = true
+            }
+        }
+    },
+    onOpen = { showPlayer = true }
+)
 
                         NavigationBar(
                             containerColor = Background,
