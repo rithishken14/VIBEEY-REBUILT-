@@ -67,72 +67,63 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
 @Composable
-fun VibeeyApp() { 
-val context = LocalContext.current
-val scope = rememberCoroutineScope()
+fun VibeeyApp() {
+    val scope = rememberCoroutineScope()
 
-var musicTracks by remember {
-    mutableStateOf<List<Track>>(emptyList())
-}
-
-var scanStatus by remember {
-    mutableStateOf("Looking for music...")
-}
-
-val audioPermission =
-    if (Build.VERSION.SDK_INT >= 33) {
-        Manifest.permission.READ_MEDIA_AUDIO
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
+    var musicTracks by remember {
+        mutableStateOf<List<Track>>(emptyList())
     }
 
-val scanLibrary: () -> Unit = {
-    scope.launch {
-        scanStatus = "Scanning your music..."
-
-        try {
-            musicTracks = scanDeviceMusic(context)
-
-            scanStatus = if (musicTracks.isEmpty()) {
-                "No music files found on your device."
-            } else {
-                "${musicTracks.size} songs found on your device."
-            }
-        } catch (error: Exception) {
-            scanStatus = "Unable to scan music. Please try again."
-        }
-    }
-}
-
-val permissionLauncher =
-    rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            scanLibrary()
-        } else {
-            scanStatus = "Audio permission is needed to scan your music."
-        }
+    var scanStatus by remember {
+        mutableStateOf("Discovering music...")
     }
 
-LaunchedEffect(Unit) {
-    val granted = ContextCompat.checkSelfPermission(
-        context,
-        audioPermission
-    ) == PackageManager.PERMISSION_GRANTED
-
-    if (granted) {
-        scanLibrary()
-    } else {
-        permissionLauncher.launch(audioPermission)
+    var searchQuery by remember {
+        mutableStateOf("tamil")
     }
-}
+
+    var isSearching by remember {
+        mutableStateOf(false)
+    }
+
     var currentTab by remember { mutableStateOf("Home") }
     var selectedTrack by remember { mutableStateOf(demoTracks[0]) }
     var isPlaying by remember { mutableStateOf(false) }
     var showPlayer by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf("Songs") }
+
+    fun searchOnline(query: String) {
+        if (query.isBlank()) {
+            scanStatus = "Enter a song, artist or genre."
+            return
+        }
+
+        scope.launch {
+            isSearching = true
+            scanStatus = "Searching Jamendo..."
+
+            try {
+                val results = JamendoRepository.searchTracks(query)
+                musicTracks = results.map { it.track }
+
+                scanStatus = if (musicTracks.isEmpty()) {
+                    "No tracks found. Try another search."
+                } else {
+                    "${musicTracks.size} tracks discovered."
+                }
+            } catch (error: Exception) {
+                scanStatus = "Unable to connect. Check your internet."
+            }
+
+            isSearching = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        searchOnline("tamil")
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -175,10 +166,7 @@ LaunchedEffect(Unit) {
                                     selected = currentTab == name,
                                     onClick = { currentTab = name },
                                     icon = {
-                                        Text(
-                                            symbol,
-                                            fontSize = 22.sp
-                                        )
+                                        Text(symbol, fontSize = 22.sp)
                                     },
                                     label = {
                                         Text(name, fontSize = 10.sp)
@@ -216,9 +204,13 @@ LaunchedEffect(Unit) {
                     } else {
                         when (currentTab) {
                             "Home" -> HomeScreen(
-                            tracks = musicTracks,
-                            status = scanStatus,
-                             onSelect = {
+                                tracks = musicTracks,
+                                status = scanStatus,
+                                query = searchQuery,
+                                searching = isSearching,
+                                onQueryChange = { searchQuery = it },
+                                onSearch = { searchOnline(searchQuery) },
+                                onSelect = {
                                     selectedTrack = it
                                     showPlayer = true
                                 }
@@ -236,7 +228,6 @@ LaunchedEffect(Unit) {
                             )
 
                             "Playlists" -> PlaylistsScreen()
-
                             "Settings" -> SettingsScreen()
                         }
                     }
@@ -245,6 +236,7 @@ LaunchedEffect(Unit) {
         }
     }
 }
+
 
 @Composable
 fun Header() {
@@ -277,8 +269,12 @@ fun Header() {
 fun HomeScreen(
     tracks: List<Track>,
     status: String,
+    query: String,
+    searching: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
     onSelect: (Track) -> Unit
-) {
+)  {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp)
@@ -340,7 +336,40 @@ fun HomeScreen(
 
                 Spacer(Modifier.height(30.dp))
 
-                SectionTitle("Recently played")
+                SectionTitle("Discover music")
+
+OutlinedTextField(
+    value = query,
+    onValueChange = onQueryChange,
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp),
+    placeholder = {
+        Text("Search songs, artists or genres")
+    },
+    singleLine = true,
+    shape = RoundedCornerShape(14.dp)
+)
+
+Spacer(Modifier.height(10.dp))
+
+Button(
+    onClick = onSearch,
+    enabled = !searching,
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp),
+    colors = ButtonDefaults.buttonColors(
+        containerColor = Accent,
+        contentColor = Background
+    )
+) {
+    Text(if (searching) "Searching..." else "Search music")
+}
+
+Spacer(Modifier.height(20.dp))
+
+SectionTitle("Online tracks")
             }
         }
 
