@@ -1,6 +1,9 @@
 
 package com.vibeey.music
 
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
@@ -778,7 +781,18 @@ fun NowPlayingScreen(
                 .background(track.color, RoundedCornerShape(25.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text("♫", color = White, fontSize = 100.sp)
+            if (track.albumArtUri != null) {
+    AsyncImage(
+        model = track.albumArtUri,
+        contentDescription = "Album artwork",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(25.dp))
+    )
+} else {
+    Text("♫", color = White, fontSize = 100.sp)
+            }
         }
 
         Spacer(Modifier.height(35.dp))
