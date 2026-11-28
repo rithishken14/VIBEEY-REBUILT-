@@ -97,6 +97,7 @@ fun VibeeyApp() {
     var selectedTrack by remember { mutableStateOf(demoTracks[0]) }
     var isPlaying by remember { mutableStateOf(false) }
     var showPlayer by remember { mutableStateOf(false) }
+    var showYoutubeTest by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf("Songs") }
 
     fun searchOnline(query: String) {
@@ -194,7 +195,11 @@ fun VibeeyApp() {
                         .fillMaxSize()
                         .padding(padding)
                 ) {
-                    if (showPlayer) {
+                    if (showYoutubeTest) {
+    YouTubeTestScreen(
+        onBack = { showYoutubeTest = false }
+    )
+} else if (showPlayer) {
                         NowPlayingScreen(
                             track = selectedTrack,
                             playing = isPlaying,
@@ -233,7 +238,9 @@ fun VibeeyApp() {
                             )
 
                             "Playlists" -> PlaylistsScreen()
-                            "Settings" -> SettingsScreen()
+                            "Settings" -> SettingsScreen(
+    onYouTubeTest = { showYoutubeTest = true }
+)
                         }
                     }
                 }
@@ -566,7 +573,9 @@ fun PlaylistsScreen() {
 }
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    onYouTubeTest: () -> Unit
+) {
     Column(Modifier.fillMaxSize()) {
         Header()
 
@@ -585,6 +594,23 @@ fun SettingsScreen() {
         SettingRow("Music preferences", "Language, genre and mood")
         SettingRow("Playback", "Audio settings")
         SettingRow("About VIBEEY", "Version 1.0")
+        SettingRow(
+    "YouTube Playback Test",
+    "Test official YouTube player"
+)
+
+Button(
+    onClick = onYouTubeTest,
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp),
+    colors = ButtonDefaults.buttonColors(
+        containerColor = Accent,
+        contentColor = Background
+    )
+) {
+    Text("Open YouTube Test")
+}
     }
 }
 
@@ -751,5 +777,52 @@ fun NowPlayingScreen(
         }
 
         Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun YouTubeTestScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "‹",
+                color = White,
+                fontSize = 32.sp,
+                modifier = Modifier.clickable { onBack() }
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Text(
+                text = "YOUTUBE PLAYBACK TEST",
+                color = White,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        AndroidView(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = WebViewClient()
+                    webChromeClient = WebChromeClient()
+
+                    loadUrl("file:///android_asset/youtube_test.html")
+                }
+            }
+        )
     }
 }
