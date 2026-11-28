@@ -224,16 +224,37 @@ DisposableEffect(audioPlayer) {
     )
 } else if (showPlayer) {
                         NowPlayingScreen(
-                            track = selectedTrack,
-                            playing = isPlaying,
-                            onBack = { showPlayer = false },
-                            onPlay = { isPlaying = !isPlaying },
-                            onNext = {
-                                val index = demoTracks.indexOf(selectedTrack)
-                                selectedTrack =
-                                    demoTracks[(index + 1) % demoTracks.size]
-                            }
-                        )
+    track = selectedTrack,
+    playing = isPlaying,
+    onBack = { showPlayer = false },
+    onPlay = {
+        if (isPlaying) {
+            audioPlayer.pause()
+            isPlaying = false
+        } else {
+            val url = selectedTrack.mediaUri
+            if (url != null) {
+                if (audioPlayer.isPlaying()) {
+                    audioPlayer.resume()
+                } else {
+                    audioPlayer.play(url.toString())
+                }
+                isPlaying = true
+            }
+        }
+    },
+    onNext = {
+        val index = musicTracks.indexOf(selectedTrack)
+        if (musicTracks.isNotEmpty()) {
+            val nextIndex = (index + 1) % musicTracks.size
+            selectedTrack = musicTracks[nextIndex]
+            selectedTrack.mediaUri?.let {
+                audioPlayer.play(it.toString())
+                isPlaying = true
+            }
+        }
+    }
+)
                     } else {
                         when (currentTab) {
                             "Home" -> HomeScreen(
@@ -244,8 +265,13 @@ DisposableEffect(audioPlayer) {
                                 onQueryChange = { searchQuery = it },
                                 onSearch = { searchOnline(searchQuery) },
                                 onSelect = {
-                                    selectedTrack = it
-                                    showPlayer = true
+    selectedTrack = it
+    showPlayer = true
+
+    it.mediaUri?.let { url ->
+        audioPlayer.play(url.toString())
+        isPlaying = true
+    }
                                 }
                             )
 
@@ -255,8 +281,13 @@ DisposableEffect(audioPlayer) {
                                 status = scanStatus,
                                 onFilter = { libraryFilter = it },
                                 onSelect = {
-                                    selectedTrack = it
-                                    showPlayer = true
+    selectedTrack = it
+    showPlayer = true
+
+    it.mediaUri?.let { url ->
+        audioPlayer.play(url.toString())
+        isPlaying = true
+    }
                                 }
                             )
 
