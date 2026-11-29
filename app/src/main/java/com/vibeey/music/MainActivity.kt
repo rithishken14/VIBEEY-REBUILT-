@@ -237,6 +237,7 @@ DisposableEffect(audioPlayer) {
 } else if (showPlayer) {
                         NowPlayingScreen(
     track = selectedTrack,
+    queue = musicQueue,                       
     playing = isPlaying,
     currentPosition = currentPosition,
     duration = duration,
