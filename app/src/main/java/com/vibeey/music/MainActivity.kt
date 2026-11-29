@@ -897,6 +897,57 @@ Row(
 }
 
         Spacer(Modifier.weight(1f))
+        Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 20.dp)
+) {
+    Text(
+        "UP NEXT",
+        color = White,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 2.sp
+    )
+
+    Spacer(Modifier.height(10.dp))
+
+    if (queue.isEmpty()) {
+        Text(
+            "No more songs in queue",
+            color = Muted,
+            fontSize = 12.sp
+        )
+    } else {
+        queue.take(3).forEach { queuedTrack ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("♫", color = Accent, fontSize = 20.sp)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        queuedTrack.title,
+                        color = White,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        queuedTrack.artist,
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+    }
+}
     }
 }
 
