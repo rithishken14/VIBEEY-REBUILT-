@@ -58,6 +58,12 @@ connection.readTimeout = 15000
 
                 val json = JSONObject(response)
                 val results = json.getJSONArray("results")
+                if (results.length() > 0) {
+                val first = results.getJSONObject(0)
+                throw Exception(
+        "Results: ${results.length()}, Audio: ${first.optString("audio", "MISSING").take(80)}"
+    )
+}
 
                 val colors = listOf(
                     Color(0xFF51447E),
