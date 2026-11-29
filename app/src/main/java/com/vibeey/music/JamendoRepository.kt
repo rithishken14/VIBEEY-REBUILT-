@@ -39,8 +39,12 @@ object JamendoRepository {
 
             try {
                 connection.requestMethod = "GET"
-                connection.connectTimeout = 15000
-                connection.readTimeout = 15000
+connection.setRequestProperty(
+    "User-Agent",
+    "VIBEEY/1.0 (Android)"
+)
+connection.connectTimeout = 15000
+connection.readTimeout = 15000
 
                 val responseCode = connection.responseCode
 
