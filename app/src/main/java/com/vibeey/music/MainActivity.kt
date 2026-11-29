@@ -138,7 +138,9 @@ DisposableEffect(audioPlayer) {
 
             try {
                 val results = JamendoRepository.searchTracks(query)
-                musicTracks = results.map { it.track }
+
+musicTracks = results.map { it.track }
+musicQueue = musicTracks
 
                 scanStatus = if (musicTracks.isEmpty()) {
                     "No tracks found. Try another search."
@@ -146,7 +148,7 @@ DisposableEffect(audioPlayer) {
                     "${musicTracks.size} tracks discovered."
                 }
             } catch (error: Exception) {
-                scanStatus = "Unable to connect. Check your internet."
+                scanStatus = "Search error: ${error.message}"
             }
 
             isSearching = false
