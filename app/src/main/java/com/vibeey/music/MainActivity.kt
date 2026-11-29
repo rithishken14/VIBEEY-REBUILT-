@@ -94,6 +94,9 @@ DisposableEffect(audioPlayer) {
     var musicTracks by remember {
         mutableStateOf<List<Track>>(emptyList())
     }
+    var musicQueue by remember {
+    mutableStateOf<List<Track>>(emptyList())
+}
 
     var scanStatus by remember {
         mutableStateOf("Discovering music...")
