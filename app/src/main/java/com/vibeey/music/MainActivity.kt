@@ -760,6 +760,7 @@ fun MiniPlayer(
 @Composable
 fun NowPlayingScreen(
     track: Track,
+    queue: List<Track>,
     playing: Boolean,
     currentPosition: Long,
     duration: Long,
